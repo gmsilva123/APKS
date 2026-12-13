@@ -1,0 +1,22 @@
+workflows:
+  fit-evolution:
+    name: Fit Evolution APK
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      java: 17
+    triggering:
+      events:
+        - push
+    scripts:
+      - name: Preparar Gradle e Android SDK
+        script: |
+          set -eu
+          curl -fL --retry 3 https://services.gradle.org/distributions/gradle-8.9-bin.zip -o /tmp/fit-gradle.zip
+          unzip -qo /tmp/fit-gradle.zip -d /tmp/fit-gradle
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Compilar APK
+        script: |
+          /tmp/fit-gradle/gradle-8.9/bin/gradle --no-daemon assembleDebug
+    artifacts:
+      - app/build/outputs/apk/debug/app-debug.apk
