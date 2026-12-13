@@ -5,18 +5,27 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       java: 17
-    triggering:
-      events:
-        - push
     scripts:
-      - name: Preparar Gradle e Android SDK
+      - name: Preparar Gradle
         script: |
           set -eu
           curl -fL --retry 3 https://services.gradle.org/distributions/gradle-8.9-bin.zip -o /tmp/fit-gradle.zip
           unzip -qo /tmp/fit-gradle.zip -d /tmp/fit-gradle
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Preparar Android SDK
+        script: |
+          set -eu
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
+          echo "sdk.dir=$SDK" > local.properties
+          SDKMANAGER=$(find "$SDK" -name sdkmanager -type f | head -n 1)
+          if [ -n "$SDKMANAGER" ]; then
+            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          else
+            echo "Verificando SDK pre-instalado"
+            ls "$SDK/platforms"
+            test -d "$SDK/platforms/android-35"
+          fi
       - name: Compilar APK
         script: |
-          /tmp/fit-gradle/gradle-8.9/bin/gradle --no-daemon assembleDebug
+          /tmp/fit-gradle/gradle-8.9/bin/gradle assembleDebug --stacktrace
     artifacts:
-      - app/build/outputs/apk/debug/app-debug.apk
+      - app/build/outputs/**/*.apk
